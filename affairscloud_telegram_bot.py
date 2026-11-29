@@ -434,8 +434,9 @@ class TelegramClient:
             status = error.code
             raw = error.read()
             error.close()
-        except (OSError, HTTPException):
-            raise TelegramError(0, "Could not reach Telegram. Check the internet connection.") from None
+        except (OSError, HTTPException) as error:
+            cause = getattr(error, "reason", error)
+            raise TelegramError(0, f"Could not reach Telegram ({type(cause).__name__}).") from None
         try:
             result = json.loads(raw)
         except ValueError:

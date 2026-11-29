@@ -135,7 +135,7 @@ class WebhookApp:
                 print(f"Webhook setup stopped. {error}", file=sys.stderr, flush=True)
                 return
             except TelegramError as error:
-                print(f"Telegram {stage} failed (code {error.code}).", file=sys.stderr, flush=True)
+                print(f"Telegram {stage} failed: {error}", file=sys.stderr, flush=True)
                 if error.code in {400, 401, 403, 404, 409}:
                     self.setup_status = (
                         f"Telegram {stage} stopped (code {error.code}). Check the Render logs.\n"
@@ -146,6 +146,7 @@ class WebhookApp:
                     else:
                         print("Check the Render webhook settings.", file=sys.stderr, flush=True)
                     return
+                self.setup_status = f"Retrying Telegram {stage}. {error}\n"
                 time.sleep(max(5, error.retry_after))
             else:
                 self.ready.set()
