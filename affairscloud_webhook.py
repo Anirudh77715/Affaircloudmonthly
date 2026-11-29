@@ -83,8 +83,6 @@ class WebhookApp:
         header = request.get(SECRET_HEADER, "").encode("utf-8")
         if not hmac.compare_digest(header, self.secret):
             return self.response(start, "403 Forbidden", "Forbidden\n")
-        if not self.ready.is_set():
-            return self.response(start, "503 Service Unavailable", "Starting\n", Retry_After=5)
 
         try:
             size = int(request.get("CONTENT_LENGTH") or 0)
@@ -118,6 +116,9 @@ class WebhookApp:
                 self.completed[update_id] = None
                 if len(self.completed) > MAX_REMEMBERED_UPDATES:
                     self.completed.popitem(last=False)
+            # An authenticated, handled update confirms this worker can serve Telegram,
+            # even if its own startup registration is still pending.
+            self.ready.set()
             return self.response(start, "200 OK", "OK\n")
         finally:
             self.processing.release()

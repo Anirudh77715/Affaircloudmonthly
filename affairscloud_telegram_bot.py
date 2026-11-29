@@ -473,6 +473,7 @@ class TelegramClient:
             caption += "\nDates awaiting News links: " + ", ".join(digest.pending)
         data = multipart_pdf(chat_id, digest.filename, digest.pdf, caption[:1000])
         self.call("sendDocument", upload=data, timeout=60)
+        print(f"Telegram PDF sent: {digest.month}, {digest.stories} stories.", flush=True)
 
 
 def message_url(text, entities):
