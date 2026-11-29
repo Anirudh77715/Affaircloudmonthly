@@ -7,4 +7,6 @@ Once deployed, the bot runs on Render and your PC can be off. Bot users can send
 3. Paste your BotFather token into Render’s `TELEGRAM_BOT_TOKEN` prompt. Render generates the webhook secret. Save the Blueprint and wait for the service to go live. Keep the token in Render’s secret settings.
 4. Send `/start` to your bot, then send an AffairsCloud link to test PDF delivery. Share your existing `https://t.me/<bot_username>` link.
 
+Render checks `/health` to confirm the web server has started. Visit `/ready` on your service URL to check Telegram registration. If that endpoint returns a setup error, look for the Telegram setup message in the Render service logs.
+
 The free service sleeps after 15 minutes without incoming traffic. The next request wakes it, which can take about a minute. [Render Free limits](https://render.com/docs/free#spinning-down-on-idle)

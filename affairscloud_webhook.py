@@ -51,6 +51,7 @@ class WebhookApp:
         self.bot = bot
         self.secret = secret.encode("ascii")
         self.ready = Event()
+        self.setup_status = "Connecting to Telegram.\n"
         self.processing = Lock()
         self.completed = OrderedDict()
 
@@ -68,10 +69,12 @@ class WebhookApp:
     def __call__(self, request, start):
         method = request["REQUEST_METHOD"]
         path = request["PATH_INFO"]
-        if method == "GET" and path in {"/", "/health"}:
+        if method == "GET" and path == "/health":
+            return self.response(start, "200 OK", "Web server healthy\n")
+        if method == "GET" and path in {"/", "/ready"}:
             if self.ready.is_set():
                 return self.response(start, "200 OK", "Telegram webhook ready\n")
-            return self.response(start, "503 Service Unavailable", "Registering Telegram webhook\n")
+            return self.response(start, "503 Service Unavailable", self.setup_status)
         if path != "/telegram":
             return self.response(start, "404 Not Found", "Not found\n")
         if method != "POST":
@@ -122,16 +125,26 @@ class WebhookApp:
     def register_in_background(self, client, url, secret):
         # Begin serving health checks while the first Telegram connection is made.
         while True:
+            stage = "bot identity check"
             try:
                 username = client.username()
+                stage = "webhook registration"
                 register_webhook(client, url, secret)
             except ValueError as error:
+                self.setup_status = "Telegram webhook setup stopped. Check the Render logs.\n"
                 print(f"Webhook setup stopped. {error}", file=sys.stderr, flush=True)
                 return
             except TelegramError as error:
-                print(f"Webhook setup received Telegram code {error.code}.", file=sys.stderr, flush=True)
+                print(f"Telegram {stage} failed (code {error.code}).", file=sys.stderr, flush=True)
                 if error.code in {400, 401, 403, 404, 409}:
-                    print("Check the BotFather token and Render webhook settings.", file=sys.stderr, flush=True)
+                    self.setup_status = (
+                        f"Telegram {stage} stopped (code {error.code}). Check the Render logs.\n"
+                    )
+                    if stage == "bot identity check" and error.code in {401, 404}:
+                        print("Check TELEGRAM_BOT_TOKEN in Render's Environment settings.",
+                              file=sys.stderr, flush=True)
+                    else:
+                        print("Check the Render webhook settings.", file=sys.stderr, flush=True)
                     return
                 time.sleep(max(5, error.retry_after))
             else:
