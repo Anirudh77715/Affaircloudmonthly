@@ -434,7 +434,7 @@ class TelegramClient:
             status = error.code
             raw = error.read()
             error.close()
-        except (OSError, HTTPException) as error:
+        except (OSError, HTTPException, LookupError) as error:
             cause = getattr(error, "reason", error)
             raise TelegramError(0, f"Could not reach Telegram ({type(cause).__name__}).") from None
         try:

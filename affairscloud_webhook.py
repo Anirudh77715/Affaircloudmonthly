@@ -1,5 +1,6 @@
 """Render entry point for the AffairsCloud Telegram bot."""
 
+import codecs
 import hashlib
 import hmac
 import json
@@ -107,7 +108,7 @@ class WebhookApp:
                 try:
                     self.bot.handle(update)
                 except TelegramError as error:
-                    print(f"Telegram reply error {error.code}.", file=sys.stderr, flush=True)
+                    print(f"Telegram reply failed: {error}", file=sys.stderr, flush=True)
                     if error.code not in {400, 403}:
                         return self.response(
                             start, "503 Service Unavailable", "Telegram reply needs a retry\n",
@@ -165,6 +166,8 @@ def create_app():
     # Render-generated secrets are base64. This yields a stable Telegram-compatible value.
     secret = hashlib.sha256(render_secret.encode("utf-8")).hexdigest()
     url = render_webhook_url(os.environ.get("RENDER_EXTERNAL_URL", ""))
+    # Initialize the hostname codec before registration and request threads use sockets.
+    codecs.lookup("idna")
     client = TelegramClient(token)
     app = WebhookApp(MonthlyTelegramBot(client), secret)
     Thread(target=app.register_in_background, args=(client, url, secret), daemon=True).start()
